@@ -158,7 +158,7 @@ function usePreloadProgress(assets, tasks) {
 
 const NO_ASSETS = [];
 
-export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, tasks = NO_ASSETS }) {
+export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, tasks = NO_ASSETS,visible=true }) {
   const realProgress = usePreloadProgress(assets, tasks);
   const [progress, setProgress] = useState(0); // what the runner / bar shows (smoothed)
   const [messageIndex, setMessageIndex] = useState(0);

@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 const messages = [
   "Someone special is waiting for you... ❤️",
-  "Collecting all our beautiful little moments...",
+  "Collecting all your beautiful little moments...",
   "A thousand flowers, but you are my favourite. 🌻",
-  "Every love story is beautiful, but ours is my favourite.",
   "Sending butterflies and warm hugs your way... 🦋",
   "Just a little more... something magical awaits!",
   "Preparing a little world made just for you... 💗",
@@ -47,8 +46,121 @@ function Sunflower({ x, y, scale = 1, rotate = 0 }) {
   );
 }
 
-export default function LoveLoadingScreen({ onComplete }) {
-  const [progress, setProgress] = useState(0);
+/* ------------------------------------------------------------------
+   Real loading progress
+   ------------------------------------------------------------------ */
+
+const AUDIO_EXT = ["mp3", "wav", "ogg", "m4a", "aac", "flac", "weba", "opus"];
+const VIDEO_EXT = ["mp4", "webm", "mov", "m4v", "ogv"];
+const IMAGE_EXT = ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico"];
+
+// give up waiting on a single file after this long (so one broken URL can't hang the site)
+const ASSET_TIMEOUT_MS = 20000;
+
+// keep references so the browser doesn't drop the preloaded media early
+const keepAlive = [];
+
+function extensionOf(url) {
+  return url.split("#")[0].split("?")[0].split(".").pop().toLowerCase();
+}
+
+/* Resolves when the file is ready to use (or failed / timed out - never rejects). */
+function loadAsset(url) {
+  return new Promise((resolve) => {
+    const ext = extensionOf(url);
+    let timer;
+    const finish = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    timer = setTimeout(finish, ASSET_TIMEOUT_MS);
+
+    if (AUDIO_EXT.includes(ext) || VIDEO_EXT.includes(ext)) {
+      const media = AUDIO_EXT.includes(ext) ? new Audio() : document.createElement("video");
+      media.preload = "auto";
+      media.muted = true;
+      media.addEventListener("canplaythrough", finish, { once: true });
+      media.addEventListener("error", finish, { once: true });
+      media.src = url;
+      media.load();
+      keepAlive.push(media);
+    } else if (IMAGE_EXT.includes(ext)) {
+      const img = new Image();
+      img.onload = finish;
+      img.onerror = finish;
+      img.src = url;
+      keepAlive.push(img);
+    } else {
+      // json, fonts, models, anything else: download fully into the HTTP cache
+      fetch(url)
+        .then((r) => r.blob())
+        .catch(() => {})
+        .then(finish);
+    }
+  });
+}
+
+const pageLoaded = () =>
+  new Promise((resolve) => {
+    if (document.readyState === "complete") return resolve();
+    window.addEventListener("load", resolve, { once: true });
+  });
+
+const fontsReady = () => (document.fonts?.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve());
+
+/* Picks up media that is already written into the page (<img>, <audio>, <video>). */
+function discoverAssets() {
+  const found = new Set();
+  document.querySelectorAll("img, audio, video, source").forEach((el) => {
+    const src = el.currentSrc || el.src;
+    if (src && !src.startsWith("data:") && !src.startsWith("blob:")) found.add(src);
+  });
+  return [...found];
+}
+
+/**
+ * Returns the real percentage (0-100) of everything that has finished loading.
+ *   assets - extra URLs to download (audio, videos, CSS background images, fonts, JSON...)
+ *   tasks  - extra promises or functions returning promises, e.g. [() => import("./Gallery")]
+ */
+function usePreloadProgress(assets, tasks) {
+  const [real, setReal] = useState(0);
+  const key = assets.join("|");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const urls = [...new Set([...assets, ...discoverAssets()])];
+    const all = [
+      pageLoaded(), // the HTML, scripts, styles and every <img> in the page
+      fontsReady(), // web fonts
+      ...urls.map(loadAsset),
+      ...tasks.map((t) => Promise.resolve(typeof t === "function" ? t() : t).catch(() => {})),
+    ];
+
+    let finished = 0;
+    all.forEach((p) =>
+      p.then(() => {
+        if (cancelled) return;
+        finished += 1;
+        setReal(Math.round((finished / all.length) * 100));
+      })
+    );
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return real;
+}
+
+const NO_ASSETS = [];
+
+export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, tasks = NO_ASSETS }) {
+  const realProgress = usePreloadProgress(assets, tasks);
+  const [progress, setProgress] = useState(0); // what the runner / bar shows (smoothed)
   const [messageIndex, setMessageIndex] = useState(0);
 
   // keep latest callback without restarting the timers
@@ -57,15 +169,20 @@ export default function LoveLoadingScreen({ onComplete }) {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
-  // progress 0 -> 100
+  // ease the display toward the real progress: it never runs ahead of the
+  // downloads, and never jumps (the runner glides instead of teleporting)
   useEffect(() => {
     const timer = setInterval(() => {
-      setProgress((p) => Math.min(p + 1, 100));
-    }, 75);
+      setProgress((p) => {
+        if (p >= realProgress) return p;
+        const step = Math.min(2, Math.max(0.3, (realProgress - p) * 0.1));
+        return Math.min(realProgress, p + step);
+      });
+    }, 40);
     return () => clearInterval(timer);
-  }, []);
+  }, [realProgress]);
 
-  // fire onComplete once, after a short pause at 100%
+  // fire onComplete once: everything is downloaded AND the runner reached the end
   useEffect(() => {
     if (progress < 100) return;
     const t = setTimeout(() => onCompleteRef.current?.(), 900);
@@ -80,10 +197,11 @@ export default function LoveLoadingScreen({ onComplete }) {
     return () => clearInterval(timer);
   }, []);
 
+  const percent = Math.floor(progress);
   const done = progress >= 100;
 
   return (
-    <div className="love-loader" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+    <div className="love-loader" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
       <style>{`
         .love-loader {
           position: fixed;
@@ -363,7 +481,6 @@ export default function LoveLoadingScreen({ onComplete }) {
           }}
         >
           {i % 3 === 0 ? "🌸" : "♡"}
-          
         </span>
       ))}
 
@@ -515,7 +632,7 @@ export default function LoveLoadingScreen({ onComplete }) {
           <div className="loader-fill" style={{ width: `${progress}%` }} />
         </div>
 
-        <div className="loader-percent">{progress}%</div>
+        <div className="loader-percent">{percent}%</div>
 
         <div className="loader-footer">A JOURNEY THROUGH OUR LITTLE UNIVERSE ♡</div>
       </div>

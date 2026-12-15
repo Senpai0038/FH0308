@@ -9,6 +9,8 @@ import LoveLetter from "./components/LoveLetter";
 import MusicSection from "./components/MusicSection";
 import FinalMessage from "./components/FinalMessage";
 import LoveLoadingScreen from "./components/LoveLoadingScreen";
+import { PRELOAD_ASSETS } from "./preloadAssets";
+
 
 export default function App() {
   const [unlocked, setUnlocked] = useState(false);
@@ -35,7 +37,10 @@ export default function App() {
       <PasswordScreen open={unlocked} onUnlock={unlock} />
 
       {unlocked && !loadingComplete && (
-        <LoveLoadingScreen onComplete={finishLoading} />
+        <LoveLoadingScreen
+  assets={PRELOAD_ASSETS}
+  onComplete={finishLoading}
+/>
       )}
 
       {ready && (

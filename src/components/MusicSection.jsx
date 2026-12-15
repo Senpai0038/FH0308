@@ -174,7 +174,7 @@ export default function MusicSection() {
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             poster="../assets/thnail.png"
           />
 

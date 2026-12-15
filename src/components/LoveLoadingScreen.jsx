@@ -50,54 +50,53 @@ function Sunflower({ x, y, scale = 1, rotate = 0 }) {
    Real loading progress
    ------------------------------------------------------------------ */
 
-const AUDIO_EXT = ["mp3", "wav", "ogg", "m4a", "aac", "flac", "weba", "opus"];
-const VIDEO_EXT = ["mp4", "webm", "mov", "m4v", "ogv"];
 const IMAGE_EXT = ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico"];
-
-// give up waiting on a single file after this long (so one broken URL can't hang the site)
-const ASSET_TIMEOUT_MS = 20000;
-
-// keep references so the browser doesn't drop the preloaded media early
-const keepAlive = [];
 
 function extensionOf(url) {
   return url.split("#")[0].split("?")[0].split(".").pop().toLowerCase();
 }
 
-/* Resolves when the file is ready to use (or failed / timed out - never rejects). */
-function loadAsset(url) {
-  return new Promise((resolve) => {
-    const ext = extensionOf(url);
-    let timer;
-    const finish = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    timer = setTimeout(finish, ASSET_TIMEOUT_MS);
+// Images resolve on `load`, which fires after the image data has downloaded.
+// Other files are fetched and their response streams are read to the end.
+// This avoids treating `canplaythrough` as proof that an entire song/video downloaded.
+async function loadAsset(url, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      if (IMAGE_EXT.includes(extensionOf(url))) {
+        await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = resolve;
+          img.onerror = () => reject(new Error(`Image failed: ${url}`));
+          img.src = url;
+        });
+        return;
+      }
 
-    if (AUDIO_EXT.includes(ext) || VIDEO_EXT.includes(ext)) {
-      const media = AUDIO_EXT.includes(ext) ? new Audio() : document.createElement("video");
-      media.preload = "auto";
-      media.muted = true;
-      media.addEventListener("canplaythrough", finish, { once: true });
-      media.addEventListener("error", finish, { once: true });
-      media.src = url;
-      media.load();
-      keepAlive.push(media);
-    } else if (IMAGE_EXT.includes(ext)) {
-      const img = new Image();
-      img.onload = finish;
-      img.onerror = finish;
-      img.src = url;
-      keepAlive.push(img);
-    } else {
-      // json, fonts, models, anything else: download fully into the HTTP cache
-      fetch(url)
-        .then((r) => r.blob())
-        .catch(() => {})
-        .then(finish);
+      const response = await fetch(url, { cache: "force-cache" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${url}`);
+      }
+
+      if (response.body?.getReader) {
+        const reader = response.body.getReader();
+        try {
+          while (true) {
+            const { done } = await reader.read();
+            if (done) break;
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      } else {
+        await response.arrayBuffer();
+      }
+      return;
+    } catch (error) {
+      if (attempt === retries) throw error;
+      // Briefly retry transient network errors before marking the asset failed.
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
     }
-  });
+  }
 }
 
 const pageLoaded = () =>
@@ -106,9 +105,9 @@ const pageLoaded = () =>
     window.addEventListener("load", resolve, { once: true });
   });
 
-const fontsReady = () => (document.fonts?.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve());
+const fontsReady = () =>
+  (document.fonts?.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve());
 
-/* Picks up media that is already written into the page (<img>, <audio>, <video>). */
 function discoverAssets() {
   const found = new Set();
   document.querySelectorAll("img, audio, video, source").forEach((el) => {
@@ -118,48 +117,66 @@ function discoverAssets() {
   return [...found];
 }
 
-/**
- * Returns the real percentage (0-100) of everything that has finished loading.
- *   assets - extra URLs to download (audio, videos, CSS background images, fonts, JSON...)
- *   tasks  - extra promises or functions returning promises, e.g. [() => import("./Gallery")]
- */
+// Progress reaches 100 only when every item succeeds. Failed URLs are reported
+// instead of being counted as downloaded, so the loader cannot fade early.
 function usePreloadProgress(assets, tasks) {
-  const [real, setReal] = useState(0);
-  const key = assets.join("|");
+  const [status, setStatus] = useState({ progress: 0, failed: [] });
+  const key = [...assets].join("|") + "::" + tasks.length;
 
   useEffect(() => {
     let cancelled = false;
-
     const urls = [...new Set([...assets, ...discoverAssets()])];
-    const all = [
-      pageLoaded(), // the HTML, scripts, styles and every <img> in the page
-      fontsReady(), // web fonts
-      ...urls.map(loadAsset),
-      ...tasks.map((t) => Promise.resolve(typeof t === "function" ? t() : t).catch(() => {})),
+    const items = [
+      { label: "page", promise: pageLoaded() },
+      { label: "fonts", promise: fontsReady() },
+      ...urls.map((url) => ({ label: url, promise: loadAsset(url) })),
+      ...tasks.map((task, index) => ({
+        label: `task-${index + 1}`,
+        promise: Promise.resolve().then(() =>
+          typeof task === "function" ? task() : task
+        ),
+      })),
     ];
 
-    let finished = 0;
-    all.forEach((p) =>
-      p.then(() => {
-        if (cancelled) return;
-        finished += 1;
-        setReal(Math.round((finished / all.length) * 100));
-      })
-    );
+    let completed = 0;
+    const failed = [];
+    setStatus({ progress: 0, failed: [] });
+
+    items.forEach(({ label, promise }) => {
+      Promise.resolve(promise)
+        .catch(() => {
+          failed.push(label);
+        })
+        .finally(() => {
+          if (cancelled) return;
+          completed += 1;
+          const successful = completed - failed.length;
+          setStatus({
+            progress: Math.floor((successful / items.length) * 100),
+            failed: [...failed],
+          });
+        });
+    });
 
     return () => {
       cancelled = true;
     };
+    // `assets` and `tasks` are represented by the stable key above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return real;
+  return status;
 }
 
 const NO_ASSETS = [];
 
-export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, tasks = NO_ASSETS,visible=true }) {
-  const realProgress = usePreloadProgress(assets, tasks);
+export default function LoveLoadingScreen({
+  onComplete,
+  assets = NO_ASSETS,
+  tasks = NO_ASSETS,
+  visible = true,
+}) {
+  const { progress: realProgress, failed } = usePreloadProgress(assets, tasks);
   const [progress, setProgress] = useState(0); // what the runner / bar shows (smoothed)
   const [messageIndex, setMessageIndex] = useState(0);
 
@@ -184,10 +201,13 @@ export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, task
 
   // fire onComplete once: everything is downloaded AND the runner reached the end
   useEffect(() => {
-    if (progress < 100) return;
+    // Preloading continues while the lock screen is visible, but do not
+    // finish the app transition until the user has unlocked the page.
+    if (!visible || progress < 100 || failed.length > 0) return;
+
     const t = setTimeout(() => onCompleteRef.current?.(), 900);
     return () => clearTimeout(t);
-  }, [progress]);
+  }, [progress, visible, failed.length]);
 
   // rotating messages
   useEffect(() => {
@@ -201,7 +221,19 @@ export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, task
   const done = progress >= 100;
 
   return (
-    <div className="love-loader" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+    <div
+      className="love-loader"
+      role="progressbar"
+      aria-label="Loading website assets"
+      aria-valuenow={percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-hidden={!visible}
+      style={{
+        visibility: visible ? "visible" : "hidden",
+        pointerEvents: visible ? "auto" : "none",
+      }}
+    >
       <style>{`
         .love-loader {
           position: fixed;
@@ -633,6 +665,11 @@ export default function LoveLoadingScreen({ onComplete, assets = NO_ASSETS, task
         </div>
 
         <div className="loader-percent">{percent}%</div>
+        {failed.length > 0 && (
+          <div className="loader-message" role="alert">
+            {failed.length} item(s) could not be downloaded. Check the file paths and refresh the page.
+          </div>
+        )}
 
         <div className="loader-footer">A JOURNEY THROUGH OUR LITTLE UNIVERSE ♡</div>
       </div>

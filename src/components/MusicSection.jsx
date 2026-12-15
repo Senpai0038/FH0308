@@ -73,7 +73,7 @@ function SongCard({ song, activeAudioRef }) {
       <audio
         ref={audioRef}
         src={song.audio}
-        preload="metadata"
+        preload="none"
         playsInline
         onLoadedMetadata={() => {
           if (audioRef.current) {

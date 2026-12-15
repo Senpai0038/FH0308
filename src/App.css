@@ -1,69 +1,272 @@
+
+/* =========================
+   GLOBAL SCROLLING
+========================= */
+
 html {
-  scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
+  scroll-snap-type: none;
+  scroll-padding-top: 0;
 }
 
+body {
+  margin: 0;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
 
-/* Lock screen */
-.lock{position:fixed;inset:0;background:#f1ece8;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;transition:opacity .9s .5s;color:#3a3030}
-.lock.open{opacity:0;pointer-events:none}
-.heart{width:44px;height:40px;fill:#d8283c;margin-bottom:22px}
-.dots{display:flex;gap:12px;margin-bottom:34px}
-.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid #8a7d7d;transition:.15s}
-.dots i.on{background:#d8283c;border-color:#d8283c}
-.pad{display:grid;grid-template-columns:repeat(3,64px);gap:16px}
-.pad button{width:64px;height:64px;border-radius:50%;border:0;background:#e4dcd8;color:#3a3030;font:500 20px "Playfair Display",serif;cursor:pointer;transition:transform .1s}
-.pad button:active{transform:scale(.92)}
-.pad button.x{background:#f3d5d6;color:#c4161c;font-size:16px}
-.pad button:focus-visible{outline:3px solid #d8283c;outline-offset:2px}
-.msg{margin:20px 0 0;font-style:italic;color:#9a5258;font-size:14px}
-.shake{animation:sh .45s}
-@keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-/* Flower wall */
-.flowers{position:fixed;inset:0;z-index:20;background:#f1ece8;pointer-events:none;overflow:hidden}
-.flowers.gone{background:transparent;animation:hide 0s 3.2s forwards}
-@keyframes hide{to{visibility:hidden}}
-.fl{position:absolute;border-radius:50%;box-shadow:0 3px 8px #0003;transition:transform 1.4s cubic-bezier(.6,0,.3,1),opacity 1.2s}
-.gone .fl{transform:scale(0) rotate(80deg);opacity:0}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
 
-/* Sections */
-main{background:linear-gradient(#9b0f16,#c4161c 30%,#a50f17 70%,#6d0a10)}
-section{min-height:100vh;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;overflow:hidden}
-.big{font:500 clamp(34px,6vw,64px)/1.15 "Dancing Script","Brush Script MT",cursive;text-align:center;margin:0;position:relative;z-index:3;text-shadow:0 2px 14px #0008;min-height:1.2em}
-.hint{position:absolute;bottom:26px;font-size:11px;letter-spacing:.3em;opacity:.7}
+/* =========================
+   LOCK SCREEN
+========================= */
 
-/* Memory collage */
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #3a3030;
+  background: #f1ece8;
+  transition: opacity 0.9s 0.5s;
+}
 
-.pol{position:absolute;width:clamp(96px,15vw,170px);background:#fbf8f4;padding:7px 7px 24px;box-shadow:0 8px 20px #0006;cursor:pointer;opacity:0;transform:translateY(-120vh) rotate(var(--r));transition:transform 1.6s cubic-bezier(.2,.8,.25,1.05),opacity .5s}
-.pol.in{opacity:1;transform:rotate(var(--r))}
-.pol:hover{z-index:5;transform:rotate(0) scale(1.12)}
-.ph{aspect-ratio:1;background:linear-gradient(135deg,#d9c2b8,#b88f86) center/cover;display:grid;place-items:center;color:#fff;font-size:26px}
+.lock.open {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.heart {
+  width: 44px;
+  height: 40px;
+  margin-bottom: 22px;
+  fill: #d8283c;
+}
+
+.dots {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 34px;
+}
+
+.dots i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #8a7d7d;
+  border-radius: 50%;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.dots i.on {
+  background: #d8283c;
+  border-color: #d8283c;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 16px;
+}
+
+.pad button {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  background: #e4dcd8;
+  color: #3a3030;
+  font: 500 20px "Playfair Display", serif;
+  cursor: pointer;
+  transition: transform 0.15s, background-color 0.2s;
+  touch-action: manipulation;
+}
+
+.pad button:active {
+  transform: scale(0.92);
+}
+
+.pad button.x {
+  background: #f3d5d6;
+  color: #c4161c;
+  font-size: 16px;
+}
+
+.pad button:focus-visible {
+  outline: 3px solid #d8283c;
+  outline-offset: 2px;
+}
+
+.msg {
+  margin: 20px 0 0;
+  color: #9a5258;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.shake {
+  animation: sh 0.45s;
+}
+
+@keyframes sh {
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+
+/* =========================
+   FLOWER WALL
+========================= */
+
+.flowers {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #f1ece8;
+  pointer-events: none;
+}
+
+.flowers.gone {
+  background: transparent;
+  animation: hide 0s 3.2s forwards;
+}
+
+@keyframes hide {
+  to { visibility: hidden; }
+}
+
+.fl {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 3px 8px #0003;
+  transition:
+    transform 1.4s cubic-bezier(.6, 0, .3, 1),
+    opacity 1.2s;
+}
+
+.gone .fl {
+  transform: scale(0) rotate(80deg);
+  opacity: 0;
+}
+
+/* =========================
+   GLOBAL SECTIONS
+========================= */
+
+main {
+  background: linear-gradient(
+    #9b0f16,
+    #c4161c 30%,
+    #a50f17 70%,
+    #6d0a10
+  );
+}
+
+section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 60px 20px;
+
+  /* Clip overflow without creating a sticky-scroll container. */
+  overflow: clip;
+}
+
+.big {
+  position: relative;
+  z-index: 3;
+  min-height: 1.2em;
+  margin: 0;
+  font: 500 clamp(34px, 6vw, 64px)/1.15
+    "Dancing Script", "Brush Script MT", cursive;
+  text-align: center;
+  text-shadow: 0 2px 14px #0008;
+}
+
+.hint {
+  position: absolute;
+  bottom: 26px;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  opacity: 0.7;
+}
+
+/* =========================
+   MEMORY PHOTOS
+========================= */
+
 .pol {
-  margin: 0;        /* figure has default margins */
+  position: absolute;
+  width: clamp(96px, 15vw, 170px);
+  margin: 0;
+  padding: 7px 7px 24px;
+  background: #fbf8f4;
+  box-shadow: 0 8px 20px #0006;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-120vh) rotate(var(--r));
+  transition:
+    transform 1.6s cubic-bezier(.2, .8, .25, 1.05),
+    opacity 0.5s;
+}
+
+.pol.in {
+  opacity: 1;
+  transform: rotate(var(--r));
+}
+
+.pol:hover {
+  z-index: 5;
+  transform: rotate(0) scale(1.08);
+}
+
+.ph {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: #fff;
+  font-size: 26px;
+  background: linear-gradient(135deg, #d9c2b8, #b88f86) center/cover;
 }
 
 .ph img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
-/* Love letter */
+/* =========================
+   LOVE LETTER
+========================= */
+
 .love-letter {
   position: relative;
-  overflow: hidden;
   isolation: isolate;
-  background-color: green;
+  background-color: #fbf9f3;
 }
 
 .rain {
   position: absolute;
   inset: 0;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  z-index: -1;
 }
 
 .rain span {
@@ -79,110 +282,207 @@ section{min-height:100vh;position:relative;display:flex;flex-direction:column;al
 }
 
 @keyframes heartFloat {
-  0% {
+  from {
     transform: translateY(-110vh) rotate(0deg);
   }
-  100% {
-    transform: translateY(0vh) rotate(360deg);
+  to {
+    transform: translateY(0) rotate(360deg);
   }
 }
-/* Music */
-.memory-section {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background-color: black;
-    
 
+/* =========================
+   MEMORY / MUSIC SECTIONS
+========================= */
+
+.memory-section {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #000;
 }
+
 .music-section {
   position: relative;
-  min-height: 100vh;
   width: 100%;
-  overflow: hidden;
+  min-height: 100vh;
   isolation: isolate;
+  overflow: clip;
 }
 
-/* Background video */
 .music-bg-video {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
+  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: -2;
+  pointer-events: none;
 }
 
-/* Optional dark overlay */
 .music-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
   z-index: -1;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
-/* Content above video */
 .music-content {
   position: relative;
   z-index: 1;
   padding: 80px 20px;
 }
 
-.t2{font:italic 500 clamp(36px,6vw,58px) "Playfair Display",serif;margin:0}
-.sub{font-size:13px;letter-spacing:.35em;opacity:.8;margin:8px 0 40px}
-.songs{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:26px;justify-content:center}
-.songs .s:nth-child(even){margin-top:50px}
+.t2 {
+  margin: 0;
+  font: italic 500 clamp(36px, 6vw, 58px)
+    "Playfair Display", serif;
+}
+
+.sub {
+  margin: 8px 0 40px;
+  font-size: 13px;
+  letter-spacing: 0.35em;
+  opacity: 0.8;
+}
+
+.songs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 300px));
+  justify-content: center;
+  gap: 26px;
+}
+
+.songs .s:nth-child(even) {
+  margin-top: 50px;
+}
 
 .s {
-  background: #ffffff14;
+  overflow: visible;
+  padding: 12px;
   border: 1px solid #ffffff22;
   border-radius: 22px;
-  padding: 12px;
-  overflow: visible;
-  box-sizing: border-box;
+  background: #ffffff14;
 }
 
 .in2 {
-  background: #1e1b1b;
-  border-radius: 14px;
-  padding: 12px;
+  position: relative;
   display: grid;
   grid-template-columns: 78px 1fr;
   gap: 12px;
-  font-family: system-ui, sans-serif;
-  position: relative;
   min-height: 112px;
-  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 14px;
+  background: #1e1b1b;
+  font-family: system-ui, sans-serif;
 }
 
-.cv{border-radius:6px;aspect-ratio:1;background-image: url('cd.png');background-size: contain;}
-.in2 b{display:block;font-size:15px}
-.in2 small{color:#bbb;font-size:12px}
-.chip{display:inline-block;background:#444;border-radius:4px;padding:1px 6px;font-size:10px;margin-right:6px;color:#ddd}
-.sp{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:#1ed760}
-.save{position:absolute;left:104px;bottom:12px;font-size:11px;color:#ddd}
-.pl{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#111;cursor:pointer}
+.cv {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background-image: url('cd.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 
+.in2 b {
+  display: block;
+  font-size: 15px;
+}
 
+.in2 small {
+  color: #bbb;
+  font-size: 12px;
+}
 
+.chip {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #444;
+  color: #ddd;
+  font-size: 10px;
+}
 
+.sp {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1ed760;
+}
+
+.save {
+  position: absolute;
+  bottom: 12px;
+  left: 104px;
+  color: #ddd;
+  font-size: 11px;
+}
+
+.pl {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* =========================
+   FINAL MESSAGE
+========================= */
 
 .final-content {
   position: relative;
   z-index: 2;
-  text-align: center;
   height: 80vh;
   padding: 100px 20px;
+  text-align: center;
 }
 
 .snow-fall {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    
-
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
+/* =========================
+   MOBILE
+========================= */
 
+@media (max-width: 760px) {
+  .songs {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
 
+  .songs .s:nth-child(even) {
+    margin-top: 0;
+  }
+}
+
+/* =========================
+   REDUCED MOTION
+========================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

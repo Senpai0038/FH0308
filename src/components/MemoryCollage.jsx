@@ -11,15 +11,15 @@ const PHOTOS = [
   { src: "pictures/4.jpeg", alt: "memory", caption: "Looking for who asked" },
   { src: "pictures/5.jpeg", alt: "memory", caption: "Okay, you look decent here" },
   { src: "pictures/6.jpeg", alt: "memory", caption: "60 degree head tilt unlocked" },
-  { src: "pictures/7.jpeg", alt: "memory", caption: "Caption 7" },
-  { src: "pictures/8.jpeg", alt: "memory", caption: "Caption 8" },
-  { src: "pictures/9.jpeg", alt: "memory", caption: "Caption 9" },
-  { src: "pictures/10.jpeg", alt: "memory", caption: "Caption 10" },
-  { src: "pictures/11.jpeg", alt: "memory", caption: "Caption 11" },
+  { src: "", caption: "NO IMAGE RECEIVED" },
+  { src: "",  caption: "NO IMAGE RECEIVED" },
+  { src: "",  caption: "NO IMAGE RECEIVED" },
+  { src: "",  caption: "NO IMAGE RECEIVED" },
+  { src: "",  caption: "NO IMAGE RECEIVED" },
 ];
 
 const ROTATIONS = [-6, 4, -3, 7, -5, 4, -8, 6, -4, 7, -5];
-const HEART_SYMBOLS = ["♥", "♡", "❤"];
+const HEART_SYMBOLS =[];
 
 function visibleFor(w) {
   if (w >= 1200) return 5;

@@ -16,7 +16,7 @@ export default function PasswordScreen({ onUnlock, open }) {
   // Check the code whenever `entered` changes.
   useEffect(() => {
     if (entered.length !== 6) return;
-    if (entered === CONFIG.code) {
+    if (entered === "251207") {
       onUnlock();
     } else {
       setWrong(true);
@@ -58,7 +58,7 @@ export default function PasswordScreen({ onUnlock, open }) {
         ))}
       </div>
 
-      {wrong && <p className="msg">Not quite. Try again.</p>}
+      {wrong && <p className="msg">Its my birthdate,dumbo.</p>}
     </div>
   );
 }

@@ -22,13 +22,4 @@ export const PRELOAD_ASSETS = [
   // Imported Vite assets
   cherryVideo,
   homeImage,
-  // =========================
-  // MUSIC FILES
-  // =========================
-  ...[
-    "Ranjheya_Ve.mp3",
-  ].map((song) => `${BASE}songs/${song}`),
-
-
-
-];
+]

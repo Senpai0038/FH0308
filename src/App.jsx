@@ -38,7 +38,7 @@ export default function App() {
 
       {unlocked && !loadingComplete && (
         <LoveLoadingScreen
-
+  assets={ PRELOAD_ASSETS }
   onComplete={finishLoading}
 />
       )}

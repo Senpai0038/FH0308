@@ -174,7 +174,8 @@ export default function MusicSection() {
             muted
             loop
             playsInline
-            preload="none"
+            preload="auto"
+            poster="../assets/thnail.png"
           />
 
           <div className="music-overlay" />

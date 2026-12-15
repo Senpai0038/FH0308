@@ -27,12 +27,6 @@ export const PRELOAD_ASSETS = [
   // =========================
   ...[
     "Ranjheya_Ve.mp3",
-    "Dekha_Hazaro_Dafaa.mp3",
-    "Dil_Ye_Bekarar_Kyun_Hai.mp3",
-    "O_Meri_Laila.mp3",
-    "Pal_Pal_Har_Pal.mp3",
-    "Tera_Hone_Laga_Hoon.mp3",
-    "Tum_se_hi.mp3",
   ].map((song) => `${BASE}songs/${song}`),
 
 

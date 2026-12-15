@@ -36,6 +36,7 @@ function SongCard({ song, activeAudioRef }) {
         if (previousAudio && previousAudio !== audio) {
           previousAudio.pause();
           previousAudio.currentTime = 0;
+          previousAudio.load();
         }
 
         // Register this song as active
@@ -73,7 +74,7 @@ function SongCard({ song, activeAudioRef }) {
       <audio
         ref={audioRef}
         src={song.audio}
-        preload="none"
+        preload="metadata"
         playsInline
         onLoadedMetadata={() => {
           if (audioRef.current) {
@@ -174,7 +175,7 @@ export default function MusicSection() {
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="none"
             poster="../assets/thnail.png"
           />
 

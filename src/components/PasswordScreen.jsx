@@ -58,7 +58,7 @@ export default function PasswordScreen({ onUnlock, open }) {
         ))}
       </div>
 
-      {wrong && <p className="msg">Its my birthdate,dumbo.</p>}
+      {wrong && <p className="msg">Its your birthdate,dumbo.</p>}
     </div>
   );
 }

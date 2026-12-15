@@ -1,6 +1,6 @@
 // Everything personal lives here, so you never have to dig through components.
 export const CONFIG = {
-  code: "251207",
+  code: "030807",
   headline: "Hellow, My Girll!!!",
   letter: [
     "HI SHANVI ,",

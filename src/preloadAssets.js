@@ -26,20 +26,12 @@ export const PRELOAD_ASSETS = [
   // MUSIC FILES
   // =========================
   ...[
-    "Alfaaz.mp3",
+    "Ranjheya_Ve.mp3",
     "Dekha_Hazaro_Dafaa.mp3",
     "Dil_Ye_Bekarar_Kyun_Hai.mp3",
-    "Hona_Tha_Pyar.mp3",
     "O_Meri_Laila.mp3",
     "Pal_Pal_Har_Pal.mp3",
-    "Preet_Re.mp3",
-    "Raabta.mp3",
-    "Ranjheya_Ve.mp3",
-    "Sang_Rahiyo.mp3",
-    "Shayad.mp3",
-    "Tenu_Sang_Rakhna.mp3",
     "Tera_Hone_Laga_Hoon.mp3",
-    "Tere_Bina.mp3",
     "Tum_se_hi.mp3",
   ].map((song) => `${BASE}songs/${song}`),
 

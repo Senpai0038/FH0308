@@ -1,0 +1,206 @@
+.memorymain {
+  position: relative;
+  width: 100%;
+}
+
+.collage-track {
+  position: relative;
+  width: 100%;
+}
+
+.collage-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4vh;
+
+  /* Flower background pinned to the bottom */
+  background-color: #fbf9f3;
+  background-image: url('/flower.png'); /* change to './flower.png' if inside src/ */
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% auto;
+}
+
+.collage-stage .big {
+  flex: none;
+  color: black;
+}
+
+.wall {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  margin-top: 2vh;
+}
+
+/* Double-arch garland thread */
+.thread {
+  position: absolute;
+  left: 15px;
+  top: 17px; /* Aligns y=0 with center of left/right nails */
+  width: calc(100% - 30px);
+  height: 80px; /* Matches SVG viewBox height (0..80) */
+  overflow: visible;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.thread path {
+  fill: none;
+  stroke: #e2be8d; /* Warm twine/tan color from your reference SVG */
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+/* Nails / Pins */
+.nail {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  z-index: 3;
+  background: radial-gradient(circle at 35% 35%, #fff, #c9a77a 55%, #7a5c38);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.nail.l {
+  left: 9px;
+  top: 11px;
+}
+.nail.r {
+  right: 9px;
+  top: 11px;
+}
+/* Center peak pin sits at 17px + 18px (peak Y) - 6px (half nail) = 29px */
+.nail.c {
+  left: 50%;
+  top: 29px;
+  transform: translateX(-50%);
+}
+
+/* Strip of photos that slides sideways with scroll */
+.strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  will-change: transform;
+}
+
+.hang {
+  position: absolute;
+  /* `top` is dynamically set inline to follow the double-arch curve */
+  opacity: 0;
+  transform: translateY(-60px);
+  transition: transform 1s cubic-bezier(0.2, 0.8, 0.25, 1.05), opacity 0.6s;
+  transition-delay: var(--d, 0s);
+}
+.hang.in {
+  opacity: 1;
+  transform: none;
+}
+
+.swing {
+  position: relative;
+  padding-top: 26px; /* Space for the vertical string */
+  transform-origin: 50% 0; /* Pivots right where the string meets the main arch */
+  animation: swing 4.5s ease-in-out infinite alternate;
+  animation-delay: var(--sd, 0s);
+}
+
+@keyframes swing {
+  from { transform: rotate(calc(var(--r) - 1.5deg)); }
+  to   { transform: rotate(calc(var(--r) + 1.5deg)); }
+}
+
+/* Vertical string dropping down from the main arch to the Polaroid */
+.drop-string {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2.5px;
+  height: 28px; /* Overlaps slightly behind the top of the frame */
+  transform: translateX(-50%);
+  background: #e2be8d;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+}
+
+/* Polaroid frame */
+.frame {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  background: #fbf8f4;
+  padding: 9px 9px 0;
+  border-radius: 2px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s;
+}
+.hang:hover .frame {
+  transform: scale(1.05);
+}
+.frame figcaption {
+  min-height: 46px;
+  padding: 10px 6px 12px;
+  text-align: center;
+  font: 500 clamp(16px, 1.6vw, 22px)/1.2 "Caveat", cursive;
+  color: #4a3a3a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swing {
+    animation: none;
+    transform: rotate(var(--r));
+  }
+}
+
+
+/* Container covering the pinned viewport stage */
+.hearts-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1; /* Adjust to 10 if you want some hearts drifting in front of the photos */
+}
+
+.falling-heart {
+  position: absolute;
+  top: -40px;
+  color: #e63946; /* Soft romantic red/pink — adjust to match your theme */
+  opacity: 0;
+  user-select: none;
+  will-change: transform, opacity;
+  animation-name: fallDown;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes fallDown {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--heart-opacity, 0.6);
+  }
+  50% {
+    transform: translate3d(var(--sway, 20px), 52vh, 0) rotate(15deg);
+  }
+  90% {
+    opacity: var(--heart-opacity, 0.6);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 20px) * -0.5), 108vh, 0) rotate(-15deg);
+    opacity: 0;
+  }
+}

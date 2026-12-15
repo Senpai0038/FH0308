@@ -1,0 +1,28 @@
+.snowflake-area {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  
+  user-select: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -2vh;
+  font-size: 10px;
+  color: #fff;
+  opacity: 0.8;
+}
+.snowflake._md { font-size: 1.5em; }
+.snowflake._lg { font-size: 2.25em; }
+
+@keyframes flickr {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.2; }
+}
+
+@keyframes fall {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(20vw, 110vh) rotate(360deg); }
+}
